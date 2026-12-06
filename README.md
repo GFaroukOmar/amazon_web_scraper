@@ -1,153 +1,186 @@
-# Amazon Scraper API
+# 🛒 Amazon Scraper API
 
-**An asynchronous, job-based Amazon web scraping API built with Python, FastAPI, and Playwright.**
+### ⚡ An asynchronous, job-based Amazon scraping service built with Python, FastAPI & Playwright.
 
-Amazon Scraper API is a backend scraping service that automates browser interactions with Amazon to collect product information and search results.
+<p align="center">
 
-Built around FastAPI and Playwright's asynchronous API, the application allows clients to submit scraping requests through REST endpoints, execute them using a background job-processing system, and retrieve structured results without keeping the original HTTP request waiting for the scraping operation to finish.
+  ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+  ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+  ![Playwright](https://img.shields.io/badge/Playwright-Automation-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)
+  ![Asyncio](https://img.shields.io/badge/Async-IO-6A5ACD?style=for-the-badge)
+  ![API](https://img.shields.io/badge/REST-API-orange?style=for-the-badge)
 
-The project also includes an HTML frontend for interacting with and testing the API.
+</p>
 
-## Features
+<p align="center">
+  <b>Automate. Scrape. Track. Retrieve.</b>
+  <br>
+  A complete browser-automation backend with asynchronous job processing and an interactive HTML interface.
+</p>
 
-- **Asynchronous scraping:** Browser automation powered by Playwright's Async API and Python asyncio.
-- **Background job processing:** Scraping tasks are submitted to an asyncio queue and processed by a background worker.
-- **Job tracking:** Every scraping request receives a unique job ID, allowing clients to monitor execution status and retrieve results.
-- **Bulk product scraping:** Submit multiple Amazon ASINs in a single job.
-- **Amazon search scraping:** Search Amazon using keywords and retrieve structured search results.
-- **Product data extraction:** Collect product information such as titles, prices, ratings, reviews counts, availability, brand, images, variants, and other product metadata.
-- **Persistent browser contexts:** Reuse browser contexts and sessions to avoid repeatedly creating browser environments.
-- **Proxy management:** Proxy pool integration with failure detection and retry handling.
-- **Automatic browser recovery:** Detect browser disconnections and initialize a new browser instance.
-- **Session persistence:** Save and reuse browser storage states.
-- **Configurable scraping:** Adjust navigation timeouts, scrolling behavior, page-loading conditions, ZIP code, and output settings through API endpoints.
-- **Data persistence:** Store scraping jobs and results through the database layer.
-- **JSON and HTML export:** Save structured JSON results and optionally retain raw HTML pages.
-- **Browser controls:** Pause and resume job processing through API endpoints.
-- **Monitoring endpoints:** Inspect browser connectivity and proxy pool status.
-- **Interactive HTML frontend:** A simple web interface for submitting requests and testing API functionality.
+---
 
-## Tech Stack
+## 📌 Overview
 
-| Technology | Purpose |
+**Amazon Scraper API** is a Python-based web scraping service designed to collect structured product information and search results from Amazon.
+
+Powered by **FastAPI** and **Playwright's asynchronous API**, it provides a job-based architecture that allows clients to submit scraping requests without blocking HTTP responses.
+
+Instead of waiting for scraping operations to finish, the API immediately returns a unique `job_id`. A background worker then processes the request while clients can monitor its progress and retrieve the results through dedicated endpoints.
+
+The project also includes an interactive `index.html` frontend for testing and interacting with the API.
+
+## ✨ Features
+
+| Feature | Description |
 |---|---|
-| Python | Backend development |
-| FastAPI | REST API |
-| Playwright | Browser automation |
-| asyncio | Asynchronous execution |
-| Pydantic | Request validation and data schemas |
-| Database layer | Job and scraping result persistence |
-| HTML / JavaScript | API testing interface |
+| ⚡ Async Scraping | Playwright Async API and Python asyncio |
+| 📦 Background Jobs | Queue-based job processing |
+| 🔍 Amazon Search | Scrape keyword-based search results |
+| 🛍️ Product Scraping | Extract detailed Amazon product information |
+| 📚 Bulk Scraping | Submit multiple ASINs in one request |
+| 📊 Job Tracking | Unique job IDs and execution statuses |
+| 🌐 Proxy Management | Proxy pool with failure detection and retries |
+| ♻️ Browser Recovery | Automatic browser restart after disconnection |
+| 🍪 Session Persistence | Reuse browser storage states and cookies |
+| 🚀 Persistent Contexts | Reuse browser contexts per proxy |
+| 💾 Data Persistence | Store jobs and scraping results |
+| 📄 JSON Export | Save structured scraping results |
+| 🧾 HTML Export | Optionally save raw HTML pages |
+| ⚙️ Dynamic Configuration | Change scraping settings through API endpoints |
+| ⏸️ Browser Controls | Pause and resume background job processing |
+| 📡 Monitoring | Browser connectivity and proxy status endpoints |
+| 🖥️ Web Interface | HTML frontend for interacting with the API |
 
-## Architecture
+## 🧰 Tech Stack
 
-The application follows a job-based scraping architecture.
+<p>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" />
+  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white" />
+  <img src="https://img.shields.io/badge/Pydantic-E92063?style=flat-square&logo=pydantic&logoColor=white" />
+  <img src="https://img.shields.io/badge/Asyncio-6A5ACD?style=flat-square" />
+  <img src="https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white" />
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
+</p>
+
+## 🏗️ Architecture
+
+The application follows a background job-processing architecture.
 
 ```text
-             HTML Frontend / API Client
-                       |
-                       v
-                  FastAPI API
-                       |
-              Submit Scraping Job
-                       |
-                       v
-                  Job Manager
-                       |
-                       v
-                 Asyncio Queue
-                       |
-                       v
-                Background Worker
-                       |
-                       v
-               Playwright Browser
-                       |
-                       v
-                  Amazon Pages
-                       |
-                       v
-                Scraping Engine
-                       |
-                       v
-                Structured Results
-                       |
-                 +-----+-----+
-                 |           |
-                 v           v
-              Database    JSON / HTML
-                 |
-                 v
-             Results API
+             🖥️ HTML Frontend / API Client
+                          |
+                          ▼
+                    ⚡ FastAPI
+                          |
+                   Submit Scraping Job
+                          |
+                          ▼
+                    📋 Job Manager
+                          |
+                          ▼
+                    📦 Asyncio Queue
+                          |
+                          ▼
+                 ⚙️ Background Worker
+                          |
+                          ▼
+                 🎭 Playwright Browser
+                          |
+                          ▼
+                    🛒 Amazon
+                          |
+                          ▼
+                   🔍 Scraping Engine
+                          |
+                          ▼
+                  📊 Structured Data
+                          |
+                    +-----+-----+
+                    |           |
+                    ▼           ▼
+                 💾 Database   📄 JSON / HTML
+                    |
+                    ▼
+                 📡 Results API
 ```
 
-### Job Processing Workflow
+### 🔄 How Job Processing Works
 
 1. A client submits a product scraping or Amazon search request.
-2. FastAPI validates the request and creates a new job.
-3. The API immediately returns a unique `job_id` with a `queued` status.
-4. The background worker retrieves the job from the asyncio queue.
-5. Playwright performs the browser automation and scraping operations.
-6. Results and job statuses are persisted.
-7. The client polls the job endpoint to monitor progress.
-8. Once completed, the client retrieves the stored results.
+2. FastAPI validates the incoming request.
+3. A new job is created and added to the job queue.
+4. The API immediately returns a unique `job_id`.
+5. The background worker picks up the queued job.
+6. Playwright launches the required browser interactions.
+7. The scraping engine extracts and structures the requested data.
+8. Results and execution statuses are persisted.
+9. The client polls the job endpoint to monitor progress.
+10. Completed results can be retrieved through the API.
 
-## API Endpoints
+**Note:** The current implementation uses an asyncio queue and a single background worker, processing jobs sequentially.
 
-### Scraping
+## 🛠️ API Documentation
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/scrape/{asin}` | Submit a single product scraping job |
-| POST | `/scrape` | Submit a bulk product scraping job |
-| POST | `/jobs/search` | Submit an Amazon keyword search job |
-
-### Job Management
+### 🔍 Scraping Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/jobs` | List scraping jobs |
-| GET | `/jobs/{job_id}` | Retrieve job status and details |
+| `GET` | `/scrape/{asin}` | Scrape a single product |
+| `POST` | `/scrape` | Scrape multiple products |
+| `POST` | `/jobs/search` | Search Amazon by keyword |
 
-### Product Results
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/products` | List scraped products |
-| GET | `/products/{asin}` | Retrieve product information |
-
-### Browser & Proxy Management
+### 📋 Job Management
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/browser/status` | Check browser status |
-| POST | `/browser/disable` | Pause job processing |
-| POST | `/browser/enable` | Resume job processing |
-| GET | `/proxy/status` | Inspect proxy pool status |
+| `GET` | `/jobs` | List all scraping jobs |
+| `GET` | `/jobs/{job_id}` | Get job details and status |
 
-### Configuration
+### 🛍️ Product Data
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/config` | Retrieve scraping configuration |
-| PUT | `/config` | Update scraping configuration |
+| `GET` | `/products` | List scraped products |
+| `GET` | `/products/{asin}` | Retrieve product information |
 
-## Getting Started
+### 🌐 Browser & Proxy Management
 
-### Prerequisites
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/browser/status` | Check browser connectivity |
+| `POST` | `/browser/disable` | Pause job processing |
+| `POST` | `/browser/enable` | Resume job processing |
+| `GET` | `/proxy/status` | Check proxy pool status |
+
+### ⚙️ Configuration
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/config` | View current configuration |
+| `PUT` | `/config` | Update scraping settings |
+
+---
+
+## 🚀 Getting Started
+
+Follow these steps to run the project locally.
+
+### 📋 Prerequisites
 
 - Python 3.10+
 - pip
-- Playwright-compatible Chromium installation
+- Chromium browser support through Playwright
 
-### 1. Clone the repository
+### 1️⃣ Clone the Repository
 
 ```bash
 git clone YOUR_REPOSITORY_URL
 cd YOUR_PROJECT_DIRECTORY
 ```
 
-### 2. Create a virtual environment
+### 2️⃣ Create a Virtual Environment
 
 ```bash
 python -m venv venv
@@ -156,62 +189,69 @@ python -m venv venv
 Activate it:
 
 **Windows:**
+
 ```bash
 venv\Scripts\activate
 ```
 
 **Linux / macOS:**
+
 ```bash
 source venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 3️⃣ Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Install Playwright Chromium
+### 4️⃣ Install Playwright Chromium
 
 ```bash
 playwright install chromium
 ```
 
-### 5. Configure the application
+### 5️⃣ Configure the Application
 
-Configure the required settings in the project's configuration files, including browser settings, storage directories, and proxy settings if applicable.
+Check the project configuration files and configure:
 
-### 6. Start the API
+- Browser settings
+- Storage directories
+- Proxy settings (if applicable)
+- Scraping options
 
-From the directory containing the `app` package:
+### 6️⃣ Start the API
+
+Run Uvicorn from the directory containing your application package:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-The API will be available at:
+> 💡 Replace `app.main:app` with your actual Python import path if your package has a different name.
 
-```text
-http://127.0.0.1:8000
-```
+### 🎉 Application is Running!
 
-Interactive Swagger documentation:
+| Service | URL |
+|---|---|
+| 🌐 API | http://127.0.0.1:8000 |
+| 📚 Swagger Documentation | http://127.0.0.1:8000/docs |
+| 📖 ReDoc Documentation | http://127.0.0.1:8000/redoc |
 
-```text
-http://127.0.0.1:8000/docs
-```
+---
 
-> Adjust the Uvicorn import path if your package has a different name.
+## 🧪 Usage Examples
 
-## Usage Examples
+### 🛍️ 1. Scrape a Single Product
 
-### Scrape a single product
+**Request:**
 
 ```http
 GET /scrape/B08P4TW5FD
 ```
 
-Example response:
+**Response:**
 
 ```json
 {
@@ -220,7 +260,11 @@ Example response:
 }
 ```
 
-### Scrape multiple products
+### 📦 2. Bulk Product Scraping
+
+Submit multiple ASINs in a single request.
+
+**Request:**
 
 ```http
 POST /scrape
@@ -236,25 +280,41 @@ Content-Type: application/json
 }
 ```
 
-### Search Amazon
+### 🔎 3. Search Amazon
+
+Search for products using keywords.
+
+**Request:**
 
 ```http
 POST /jobs/search?q=mechanical+keyboard&limit=10
 ```
 
-### Monitor a job
+### 📊 4. Track Job Progress
+
+Use the returned job ID to monitor execution.
+
+**Request:**
 
 ```http
 GET /jobs/YOUR_JOB_ID
 ```
 
-### Retrieve scraped product information
+### 📄 5. Retrieve Product Data
+
+Once a product has been scraped, retrieve its stored information.
+
+**Request:**
 
 ```http
 GET /products/B08P4TW5FD
 ```
 
-### Update scraping configuration
+### ⚙️ 6. Update Configuration
+
+Modify scraping settings dynamically.
+
+**Request:**
 
 ```http
 PUT /config
@@ -271,54 +331,107 @@ Content-Type: application/json
 }
 ```
 
-## HTML Frontend
+---
 
-The project includes an `index.html` interface that allows users to interact with the API without manually constructing HTTP requests.
+## 🖥️ Interactive HTML Interface
 
-It can be used to test scraping operations, submit jobs, and interact with the available API functionality.
+The project includes an `index.html` frontend that provides a convenient way to interact with the API.
 
-Start the backend first, then open the frontend in your browser. If necessary, serve the frontend using a local HTTP server.
+Instead of manually sending HTTP requests, users can use the web interface to test API functionality.
 
-## Project Structure
+**Frontend capabilities depend on the implemented HTML and JavaScript interface.**
+
+To use it:
+
+1. Start the FastAPI backend.
+2. Open or serve `index.html` in your browser.
+3. Connect it to the local API.
+4. Submit scraping requests and interact with the available functionality.
+
+---
+
+## 📁 Project Structure
 
 ```text
-project/
+Amazon-Scraper/
 │
 ├── app/
-│   ├── main.py
-│   ├── browser.py
-│   ├── jobs.py
-│   ├── models.py
+│   ├── main.py              # 🚀 FastAPI application
+│   ├── browser.py           # 🎭 Browser lifecycle management
+│   ├── jobs.py              # 📦 Background job processing
+│   ├── models.py            # 📊 Pydantic data models
 │   │
 │   ├── scraper/
-│   │   ├── engine.py
-│   │   ├── proxy.py
-│   │   └── stealth.py
+│   │   ├── engine.py        # 🔍 Scraping engine
+│   │   ├── proxy.py         # 🌐 Proxy management
+│   │   └── stealth.py       # 🥷 Browser configuration
 │   │
-│   ├── db.py
-│   ├── config.py
+│   ├── db.py                # 💾 Database operations
+│   ├── config.py            # ⚙️ Application configuration
 │   └── ...
 │
-├── index.html
-├── requirements.txt
-└── README.md
+├── index.html               # 🖥️ Interactive frontend
+├── requirements.txt         # 📦 Dependencies
+└── README.md                # 📖 Documentation
 ```
 
-*The structure above is illustrative; adjust it to match the actual repository.*
+*Directory layout is illustrative; update it to match the repository.*
 
-## Engineering Highlights
+---
 
-This project demonstrates practical backend engineering concepts, including:
+## 🧠 Engineering Highlights
 
-- Designing asynchronous REST APIs.
-- Implementing background job queues and workers.
-- Managing browser resources and application lifecycles.
-- Handling network and proxy failures with retry logic.
-- Reusing browser contexts and session state.
-- Validating API requests using Pydantic.
-- Persisting structured scraping results.
-- Separating API, job-processing, browser, and data-model responsibilities.
+This project demonstrates practical backend engineering concepts:
 
-## Disclaimer
+- ⚡ Asynchronous programming with Python asyncio.
+- 🔌 REST API development using FastAPI.
+- 📦 Background job queues and worker management.
+- 🎭 Browser automation with Playwright.
+- ♻️ Browser lifecycle and persistent context management.
+- 🌐 Proxy pool management and network error recovery.
+- 🔁 Retry mechanisms for transient proxy failures.
+- 🍪 Browser session persistence and storage-state reuse.
+- 📊 Structured data modeling and request validation with Pydantic.
+- 💾 Database-backed job and result persistence.
+- 🧩 Modular application architecture.
 
-This project is intended for educational and development purposes. Users are responsible for respecting Amazon's terms of service, applicable laws, robots directives, and rate limits when accessing website data.
+---
+
+## 🔮 Potential Improvements
+
+Future development ideas:
+
+- [ ] Multiple concurrent workers.
+- [ ] Persistent job queue with automatic recovery.
+- [ ] Redis-based distributed job processing.
+- [ ] Docker support.
+- [ ] Automated testing with pytest.
+- [ ] API authentication and rate limiting.
+- [ ] Improved monitoring and logging.
+- [ ] Deployment configuration.
+
+---
+
+## ⚠️ Disclaimer
+
+This project is intended for educational and development purposes.
+
+Users are responsible for complying with Amazon's terms of service, applicable laws, website access policies, and rate limits when collecting website data.
+
+---
+
+## 👨‍💻 Author
+
+**Your Name**
+
+Python Backend Developer | Automation Enthusiast
+
+If you find this project interesting, consider giving it a ⭐!
+
+---
+
+<p align="center">
+  <b>⚡ Built with Python, FastAPI & Playwright.</b>
+  <br>
+  <sub>Automating browser workflows, one job at a time.</sub>
+</p>
