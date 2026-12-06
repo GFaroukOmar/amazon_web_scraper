@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon Scraper API Tester</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #667085;
+    --line: #d9dde3; --accent: #1f6feb; --accent-text: #ffffff;
+    --ok: #1a7f37; --warn: #9a6700; --err: #cf222e; --code-bg: #0f1720; --code-text: #d6e2f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116; --panel: #161b22; --text: #e6e9ee; --muted: #8b95a3;
+      --line: #2b323c; --accent: #4c8dff; --accent-text: #0b1220;
+      --ok: #3fb950; --warn: #d29922; --err: #f85149; --code-bg: #0a0d12; --code-text: #cfe0f5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 16px 20px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; flex: 1 1 200px; }
+  header label { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+  header input { width: 260px; max-width: 100%; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1300px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  section h2 { font-size: 15px; margin: 0 0 4px; }
+  section p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .field { display: flex; flex-direction: column; gap: 3px; flex: 1 1 140px; font-size: 12px; color: var(--muted); }
+  .field.small { flex: 0 1 100px; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; width: 100%; }
+  textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); border-radius: 6px; padding: 7px 14px; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .check { flex-direction: row; align-items: center; gap: 6px; flex: 0 1 auto; }
+  .check input { width: auto; }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+  .queued, .running { color: var(--warn); } .completed { color: var(--ok); } .partial { color: var(--warn); } .failed { color: var(--err); }
+  .sticky { position: sticky; top: 12px; }
+  #console { background: var(--code-bg); color: var(--code-text); border-radius: 8px; padding: 12px; min-height: 260px; max-height: 70vh; overflow: auto; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; margin: 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .meta .status-ok { color: var(--ok); font-weight: 600; } .meta .status-bad { color: var(--err); font-weight: 600; }
+  #history { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; }
+  #history button { text-align: left; background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 400; font-size: 12.5px; font-family: ui-monospace, Menlo, Consolas, monospace; padding: 4px 8px; }
+  .job-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Amazon Scraper API Tester</h1>
+  <label>Base URL <input id="base" value="http://localhost:8000" spellcheck="false"></label>
+</header>
+
+<main>
+  <div>
+    <section>
+      <h2>Current job</h2>
+      <p>Every new job ID lands here. Check it once or poll until it finishes.</p>
+      <div class="row">
+        <label class="field">Job ID<input id="jobId" spellcheck="false" placeholder="Start a scrape or paste a job ID"></label>
+      </div>
+      <div class="job-bar">
+        <button id="btnJob">Check status</button>
+        <label class="check field"><input type="checkbox" id="autoPoll" checked> Auto-poll every</label>
+        <input id="pollSec" type="number" min="1" value="3" style="width:64px"> s
+        <span id="jobPill"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scrape one product</h2>
+      <p>GET /scrape/{asin}</p>
+      <div class="row">
+        <label class="field">ASIN<input id="asin1" placeholder="B08P4TW5FD" spellcheck="false"></label>
+        <button id="btnScrape1">Start scrape</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scrape several products</h2>
+      <p>POST /scrape. One ASIN per line or separated by commas.</p>
+      <div class="row">
+        <label class="field">ASINs<textarea id="asinsBulk" rows="3" placeholder="B08P4TW5FD&#10;B07XYZ1234"></textarea></label>
+      </div>
+      <button id="btnScrapeBulk">Start bulk scrape</button>
+    </section>
+
+    <section>
+      <h2>Search Amazon</h2>
+      <p>POST /jobs/search returns the results list, not full product details.</p>
+      <div class="row">
+        <label class="field" style="flex-basis:220px">Search term<input id="sq" placeholder="colombia coffee"></label>
+        <label class="field small">Offset<input id="soff" type="number" min="0" value="0"></label>
+        <label class="field small">Limit<input id="slim" type="number" min="1" max="60" value="10"></label>
+      </div>
+      <button id="btnSearch">Start search</button>
+    </section>
+
+    <section>
+      <h2>Look up a product</h2>
+      <p>GET /products/{asin}</p>
+      <div class="row">
+        <label class="field">ASIN<input id="asin2" placeholder="B08P4TW5FD" spellcheck="false"></label>
+        <button id="btnProduct">Get product</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Browse jobs</h2>
+      <p>GET /jobs</p>
+      <div class="row">
+        <label class="field">Status
+          <select id="jStatus"><option value="">any</option><option>queued</option><option>running</option><option>completed</option><option>partial</option><option>failed</option></select>
+        </label>
+        <label class="field">Type
+          <select id="jType"><option value="">any</option><option>product</option><option>search</option></select>
+        </label>
+        <label class="field small">Limit<input id="jLimit" type="number" min="1" max="200" value="20"></label>
+        <label class="field small">Offset<input id="jOffset" type="number" min="0" value="0"></label>
+      </div>
+      <button id="btnJobs">List jobs</button>
+    </section>
+
+    <section>
+      <h2>Browse products</h2>
+      <p>GET /products</p>
+      <div class="row">
+        <label class="field">Title contains<input id="pQ"></label>
+        <label class="field">Brand<input id="pBrand"></label>
+        <label class="field small">Limit<input id="pLimit" type="number" min="1" max="200" value="20"></label>
+        <label class="field small">Offset<input id="pOffset" type="number" min="0" value="0"></label>
+      </div>
+      <button id="btnProducts">List products</button>
+    </section>
+
+    <section>
+      <h2>Settings</h2>
+      <p>Loaded from GET /config. Only the fields you change are sent with PUT /config, and the form refreshes from the server after each save.</p>
+      <div class="row">
+        <label class="field">ZIP code<input id="cZip" placeholder="10001"></label>
+        <div class="field">wait_until
+          <div style="display:flex;gap:6px">
+            <select id="cWait" aria-label="wait_until">
+              <option value="">(unknown)</option><option>commit</option><option>domcontentloaded</option><option>load</option><option>networkidle</option><option value="__seconds">a number of seconds…</option>
+            </select>
+            <input id="cWaitSec" type="number" min="0" step="0.1" placeholder="seconds" aria-label="wait_until in seconds" style="width:100px" hidden>
+          </div>
+        </div>
+        <label class="field">save_html
+          <select id="cHtml"><option value="">(unchanged)</option><option>true</option><option>false</option></select>
+        </label>
+        <label class="field">save_json
+          <select id="cJson"><option value="">(unchanged)</option><option>true</option><option>false</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="field">goto_timeout_ms<input id="cTimeout" type="number" min="0"></label>
+        <label class="field">settle_seconds<input id="cSettle" type="number" min="0" step="0.1"></label>
+        <label class="field">scroll_max_steps<input id="cSteps" type="number" min="0"></label>
+        <label class="field">scroll_pause<input id="cPause" type="number" min="0" step="0.1"></label>
+      </div>
+      <div class="row">
+        <button id="btnCfgGet" class="secondary">Reload settings</button>
+        <button id="btnCfgPut">Save settings</button>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <div class="sticky">
+      <section>
+        <h2>Response</h2>
+        <div class="meta" id="meta"><span style="color:var(--muted)">Send a request to see the response here.</span></div>
+        <pre id="console">{}</pre>
+        <div id="history"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const consoleEl = $('console'), metaEl = $('meta'), historyEl = $('history');
+let pollTimer = null;
+const history = [];
+
+function baseUrl() { return $('base').value.trim().replace(/\/+$/, ''); }
+
+function show(entry) {
+  const { method, url, status, ms, body, error } = entry;
+  const ok = status >= 200 && status < 300;
+  metaEl.innerHTML = '';
+  const m = document.createElement('strong'); m.textContent = method;
+  const u = document.createElement('code'); u.textContent = url.replace(baseUrl(), '') || '/';
+  const s = document.createElement('span');
+  s.className = ok ? 'status-ok' : 'status-bad';
+  s.textContent = error ? 'Network error' : status;
+  const t = document.createElement('span'); t.style.color = 'var(--muted)'; t.textContent = ms + ' ms';
+  metaEl.append(m, u, s, t);
+  consoleEl.textContent = error
+    ? error + '\n\nCheck that the API is running, the base URL is right, and the server allows CORS from this page (file:// pages send Origin: null).'
+    : (typeof body === 'string' ? body : JSON.stringify(body, null, 2));
+}
+
+function addHistory(entry) {
+  history.unshift(entry);
+  if (history.length > 20) history.pop();
+  historyEl.innerHTML = '';
+  history.forEach(e => {
+    const b = document.createElement('button');
+    b.textContent = `${e.status || 'ERR'}  ${e.method} ${e.url.replace(baseUrl(), '')}`;
+    b.onclick = () => show(e);
+    historyEl.appendChild(b);
+  });
+}
+
+async function api(method, path, { query, body, quiet } = {}) {
+  let url = baseUrl() + path;
+  if (query) {
+    const qs = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => { if (v !== '' && v != null) qs.append(k, v); });
+    if ([...qs].length) url += '?' + qs;
+  }
+  const opts = { method, headers: {} };
+  if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const started = performance.now();
+  let entry;
+  try {
+    const res = await fetch(url, opts);
+    const text = await res.text();
+    let parsed; try { parsed = JSON.parse(text); } catch { parsed = text; }
+    entry = { method, url, status: res.status, ms: Math.round(performance.now() - started), body: parsed };
+  } catch (err) {
+    entry = { method, url, status: 0, ms: Math.round(performance.now() - started), error: String(err) };
+  }
+  if (!quiet) { show(entry); addHistory(entry); }
+  return entry;
+}
+
+function pill(status) {
+  $('jobPill').innerHTML = status ? `<span class="pill ${status}">${status}</span>` : '';
+}
+
+function stopPolling() { clearTimeout(pollTimer); pollTimer = null; }
+
+async function checkJob(fromPoll) {
+  const id = $('jobId').value.trim();
+  if (!id) return;
+  const entry = await api('GET', '/jobs/' + encodeURIComponent(id), { quiet: false });
+  const status = entry.body && entry.body.status;
+  pill(status);
+  const done = ['completed', 'partial', 'failed'].includes(status) || entry.status >= 400 || entry.error;
+  if (!done && $('autoPoll').checked) {
+    const secs = Math.max(1, Number($('pollSec').value) || 3);
+    pollTimer = setTimeout(() => checkJob(true), secs * 1000);
+  }
+}
+
+async function startJob(method, path, opts) {
+  stopPolling();
+  const entry = await api(method, path, opts);
+  const b = entry.body;
+  if (b && b.job_id) {
+    $('jobId').value = b.job_id;
+    pill(b.status);
+    if ($('autoPoll').checked) pollTimer = setTimeout(() => checkJob(true), 1500);
+  }
+}
+
+function parseAsins(text) { return text.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean); }
+function need(value, msg) { if (!value) { alert(msg); return false; } return true; }
+
+$('btnJob').onclick = () => { stopPolling(); checkJob(false); };
+
+$('btnScrape1').onclick = () => {
+  const a = $('asin1').value.trim();
+  if (need(a, 'Enter an ASIN.')) startJob('GET', '/scrape/' + encodeURIComponent(a));
+};
+
+$('btnScrapeBulk').onclick = () => {
+  const asins = parseAsins($('asinsBulk').value);
+  if (need(asins.length, 'Enter at least one ASIN.')) startJob('POST', '/scrape', { body: { asins } });
+};
+
+$('btnSearch').onclick = () => {
+  const q = $('sq').value.trim();
+  if (need(q, 'Enter a search term.'))
+    startJob('POST', '/jobs/search', { query: { q, offset: $('soff').value, limit: $('slim').value } });
+};
+
+$('btnProduct').onclick = () => {
+  const a = $('asin2').value.trim();
+  if (need(a, 'Enter an ASIN.')) api('GET', '/products/' + encodeURIComponent(a));
+};
+
+$('btnJobs').onclick = () => api('GET', '/jobs', { query: {
+  status: $('jStatus').value, type: $('jType').value, limit: $('jLimit').value, offset: $('jOffset').value } });
+
+$('btnProducts').onclick = () => api('GET', '/products', { query: {
+  q: $('pQ').value.trim(), brand: $('pBrand').value.trim(), limit: $('pLimit').value, offset: $('pOffset').value } });
+
+const CFG_FIELDS = [
+  ['cZip', 'zip_code', 'str'], ['cWait', 'wait_until', 'wait'],
+  ['cHtml', 'save_html', 'bool'], ['cJson', 'save_json', 'bool'],
+  ['cTimeout', 'goto_timeout_ms', 'int'], ['cSettle', 'settle_seconds', 'num'],
+  ['cSteps', 'scroll_max_steps', 'int'], ['cPause', 'scroll_pause', 'num']
+];
+let loadedCfg = {};
+
+function extractCfg(body) {
+  if (!body || typeof body !== 'object') return null;
+  for (const k of ['config', 'settings', 'current']) {
+    if (body[k] && typeof body[k] === 'object') return body[k];
+  }
+  return body;
+}
+
+function toggleWait() { $('cWaitSec').hidden = $('cWait').value !== '__seconds'; }
+
+function setWait(v) {
+  const sel = $('cWait'), sec = $('cWaitSec');
+  if (v === undefined || v === null || v === '') {
+    sel.value = ''; sec.value = '';
+  } else if (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)))) {
+    sel.value = '__seconds'; sec.value = String(v);
+  } else {
+    const s = String(v);
+    if (![...sel.options].some(o => o.value === s)) {
+      const o = document.createElement('option'); o.value = o.textContent = s;
+      sel.insertBefore(o, sel.querySelector('option[value="__seconds"]'));
+    }
+    sel.value = s; sec.value = '';
+  }
+  toggleWait();
+}
+
+function readWait() {
+  const sel = $('cWait');
+  if (sel.value === '__seconds') {
+    const raw = $('cWaitSec').value.trim();
+    return raw === '' ? undefined : parseFloat(raw);
+  }
+  return sel.value === '' ? undefined : sel.value;
+}
+
+$('cWait').onchange = toggleWait;
+
+function fillConfig(cfg) {
+  loadedCfg = cfg || {};
+  CFG_FIELDS.forEach(([id, key]) => {
+    if (id === 'cWait') { setWait(loadedCfg[key]); return; }
+    const el = $(id), v = loadedCfg[key];
+    if (v === undefined || v === null) { el.value = ''; return; }
+    const s = String(v);
+    if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === s)) {
+      const o = document.createElement('option'); o.value = o.textContent = s; el.appendChild(o);
+    }
+    el.value = s;
+  });
+}
+
+async function loadConfig(quiet) {
+  const entry = await api('GET', '/config', { quiet });
+  if (entry.status >= 200 && entry.status < 300) {
+    const cfg = extractCfg(entry.body);
+    if (cfg) fillConfig(cfg);
+  }
+  return entry;
+}
+
+function readField(id, type) {
+  if (type === 'wait') return readWait();
+  const raw = $(id).value.trim();
+  if (raw === '') return undefined;
+  if (type === 'bool') return raw === 'true';
+  if (type === 'int') return parseInt(raw, 10);
+  if (type === 'num') return parseFloat(raw);
+  return raw;
+}
+
+$('btnCfgGet').onclick = () => loadConfig(false);
+
+$('btnCfgPut').onclick = async () => {
+  const body = {};
+  CFG_FIELDS.forEach(([id, key, type]) => {
+    const v = readField(id, type);
+    if (v !== undefined && !Number.isNaN(v) && v !== loadedCfg[key]) body[key] = v;
+  });
+  if (!need(Object.keys(body).length, 'No settings changed. Edit a value first.')) return;
+  const entry = await api('PUT', '/config', { body });
+  if (entry.status >= 200 && entry.status < 300) await loadConfig(true);
+};
+
+$('base').onchange = () => loadConfig(false);
+loadConfig(false);
+
+$('autoPoll').onchange = () => { if (!$('autoPoll').checked) stopPolling(); };
+</script>
+</body>
+</html>
